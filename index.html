@@ -54,10 +54,13 @@
 
         #printArea { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 15px; }
         .label-box { background: white; border: 1px dashed #e74c3c; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; color: black; }
-        .btn-delete { position: absolute; bottom: 2px; right: 2px; background: #e74c3c; color: white; border: none; border-radius: 4px; width: 20px; height: 20px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+        
+        /* 🌟 刪除按鈕改到右上角 */
+        .btn-delete { position: absolute; top: 2px; right: 2px; background: #e74c3c; color: white; border: none; border-radius: 4px; width: 20px; height: 20px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
 
-        .badge-vial { background: #e74c3c; color: white; border-radius: 3px; padding: 0 4px; display: inline-block; font-weight: bold; line-height: 1.1; margin-top: 1px; margin-left: 4px; }
-        .badge-stock { background: black; color: white; border-radius: 3px; padding: 0 3px; display: inline-block; font-weight: bold; line-height: 1.1; margin-top: 1px; margin-left: 2px; }
+        /* 🌟 角標改到右下角 */
+        .badge-vial { position: absolute; bottom: 2px; right: 2px; background: #e74c3c; color: white; border-radius: 3px; padding: 1px 4px; font-weight: bold; line-height: 1.1; font-size: 10px; z-index: 5; }
+        .badge-stock { position: absolute; bottom: 2px; right: 2px; background: black; color: white; border-radius: 3px; padding: 1px 4px; font-weight: bold; line-height: 1.1; font-size: 10px; z-index: 5; }
 
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; flex-direction: column; align-items: center; justify-content: center; }
         .modal-content { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 0 20px rgba(255,255,255,0.2); text-align: center; }
@@ -760,18 +763,21 @@
             let concStr = label.conc ? label.conc.trim() : ""; 
 
             let baseSample = sampleStr;
-            let stockHtml = "";
-            let vialHtml = "";
+            let badgeEl = null; 
 
             if (sampleStr.toLowerCase().includes('(vial)')) {
                 baseSample = baseSample.replace(/\(vial\)/ig, "").trim();
-                vialHtml = `<span class="badge-vial">Vial 上機</span>`;
+                badgeEl = document.createElement("div");
+                badgeEl.className = "badge-vial";
+                badgeEl.innerText = "Vial 上機";
             }
 
             const stockMatch = baseSample.match(/(stock\s*\d*)/i);
             if (stockMatch) {
                 baseSample = baseSample.replace(stockMatch[1], "").trim();
-                stockHtml = `<span class="badge-stock">${stockMatch[1]}</span>`;
+                badgeEl = document.createElement("div");
+                badgeEl.className = "badge-stock";
+                badgeEl.innerText = stockMatch[1];
             }
 
             let dotsHtml = "";
@@ -783,25 +789,23 @@
                 dotsHtml = `<span style="font-weight:bold; font-size:1.1em; letter-spacing:1px; margin-left:2px;">${symbolStr}</span>`;
             }
 
-            // 🌟 將濃度直接加到 baseSample 前面
             let sampleParts = [];
             if (concStr) sampleParts.push(concStr);
             if (baseSample) sampleParts.push(baseSample);
-            if (stockHtml) sampleParts.push(stockHtml);
-            if (vialHtml) sampleParts.push(vialHtml);
             if (dotsHtml) sampleParts.push(dotsHtml);
 
             let sampleLine = sampleParts.join(" ").trim();
 
             let lines = [];
             if (!isCompact) {
-                if (finalCodeDisplay) lines.push(`<div style="font-size: 1.1em;"><strong>${finalCodeDisplay}</strong></div>`);
+                // 🌟 大標籤也加上右上角防撞
+                if (finalCodeDisplay) lines.push(`<div style="font-size: 1.1em; max-width: 75%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${finalCodeDisplay}</strong></div>`);
                 if (itemStr) lines.push(`<div style="font-weight:bold; font-size: 1.1em; margin-top: 3px;">${itemStr}</div>`);
                 if (sampleLine) lines.push(`<div style="font-weight:bold; font-size: 1.1em; margin-bottom: 3px;">${sampleLine}</div>`);
                 if (name) lines.push(`<div>${name}</div>`);
                 if (combinedDatesLarge) lines.push(`<div>${combinedDatesLarge}</div>`);
             } else {
-                if (finalCodeDisplay) lines.push(`<div style="white-space:nowrap; overflow:hidden;"><strong>${finalCodeDisplay}</strong></div>`);
+                if (finalCodeDisplay) lines.push(`<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 70%;"><strong>${finalCodeDisplay}</strong></div>`);
                 
                 if (itemStr) {
                     let itemFontSize = "1em";
@@ -818,7 +822,8 @@
                 if (combinedDatesSmall) bottomInfos.push(combinedDatesSmall);
 
                 if (bottomInfos.length > 0) {
-                    lines.push(`<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.9em; margin-top:2px;">${bottomInfos.join(" | ")}</div>`);
+                    // 🌟 底部防撞力場 (max-width: 65%)
+                    lines.push(`<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.9em; margin-top:2px; max-width: 65%;">${bottomInfos.join(" | ")}</div>`);
                 }
             }
             contentDiv.innerHTML = lines.join("");
@@ -838,6 +843,10 @@
             };
             labelDiv.appendChild(delBtn);
             
+            if (badgeEl) {
+                labelDiv.appendChild(badgeEl);
+            }
+
             labelDiv.appendChild(contentDiv);
             return labelDiv;
         }
