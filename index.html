@@ -20,6 +20,10 @@
         
         input, select { width: 100%; padding: 8px 6px; border: 1px solid #ced4da; border-radius: 6px; box-sizing: border-box; font-size: 14px; background-color: #f8f9fa; font-family: inherit;}
         input:focus, select:focus { outline: none; border-color: #3498db; background-color: #fff; box-shadow: 0 0 0 2px rgba(52,152,219,0.2); }
+        
+        /* 🌟 防呆設計：鎖定時的樣式 */
+        input:disabled, select:disabled { background-color: #e2e6ea !important; cursor: not-allowed; color: #95a5a6; border-color: #d2d6de; }
+
         .row { display: flex; gap: 8px; }
         .row .form-group { flex: 1; min-width: 0; }
         .combo-box select { margin-bottom: 4px; background-color: #e8f4f8; color: #0984e3; font-weight: bold; border: 1px solid #74b9ff; cursor: pointer; }
@@ -55,10 +59,8 @@
         #printArea { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 15px; }
         .label-box { background: white; border: 1px dashed #e74c3c; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; color: black; }
         
-        /* 🌟 刪除按鈕改到右上角 */
         .btn-delete { position: absolute; top: 2px; right: 2px; background: #e74c3c; color: white; border: none; border-radius: 4px; width: 20px; height: 20px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
 
-        /* 🌟 角標改到右下角 */
         .badge-vial { position: absolute; bottom: 2px; right: 2px; background: #e74c3c; color: white; border-radius: 3px; padding: 1px 4px; font-weight: bold; line-height: 1.1; font-size: 10px; z-index: 5; }
         .badge-stock { position: absolute; bottom: 2px; right: 2px; background: black; color: white; border-radius: 3px; padding: 1px 4px; font-weight: bold; line-height: 1.1; font-size: 10px; z-index: 5; }
 
@@ -118,14 +120,17 @@
             <div class="row">
                 <div class="form-group">
                     <label>📅 配製日期</label>
-                    <div style="display: flex; gap: 4px;">
-                        <input type="date" id="prepDate" onchange="renderPreview()">
-                        <button class="btn-small btn-today" onclick="setToday()">今</button>
+                    <div style="display: flex; gap: 4px; align-items: stretch;">
+                        <input type="date" id="prepDate" onchange="renderPreview()" style="flex: 1; min-width: 0;">
+                        <button class="btn-small btn-today" onclick="setToday()" style="flex: 0 0 auto; padding: 0 12px; margin: 0; white-space: nowrap;">今</button>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>⏳ 有效日期</label>
-                    <input type="date" id="expDate" onchange="renderPreview()">
+                    <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                        <input type="checkbox" id="enableExpDate" onchange="toggleExpDate()" style="width: auto; margin: 0; cursor: pointer;">
+                        ⏳ 有效日期
+                    </label>
+                    <input type="date" id="expDate" onchange="renderPreview()" disabled>
                 </div>
             </div>
             
@@ -210,7 +215,13 @@
                 <div class="form-group"><label>🔢 起始號</label><input type="text" id="startNum"></div>
                 <div class="form-group"><label>🖨️ 印幾張</label><input type="number" id="printCount" value="1" min="1"></div>
             </div>
-            <div class="form-group"><label>💧 濃度</label><input type="text" id="conc"></div>
+            <div class="form-group">
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                    <input type="checkbox" id="enableConc" onchange="toggleConc()" style="width: auto; margin: 0; cursor: pointer;">
+                    💧 濃度 (確效用，請先打勾)
+                </label>
+                <input type="text" id="conc" disabled placeholder="打勾以輸入濃度">
+            </div>
             <button class="btn-action" style="width: 100%; margin-top: 10px; background-color: #3498db;" onclick="addCustomLabel()">➕ 加入預覽列</button>
         </div>
 
@@ -309,6 +320,30 @@
     let videoStream = null;
     let scanningActive = false;
 
+    // 🌟 防呆：切換有效日期鎖定狀態
+    function toggleExpDate() {
+        const expInput = document.getElementById("expDate");
+        if (document.getElementById("enableExpDate").checked) {
+            expInput.disabled = false;
+        } else {
+            expInput.disabled = true;
+            expInput.value = "";
+            renderPreview();
+        }
+    }
+
+    // 🌟 防呆：切換濃度鎖定狀態
+    function toggleConc() {
+        const concInput = document.getElementById("conc");
+        if (document.getElementById("enableConc").checked) {
+            concInput.disabled = false;
+            concInput.focus();
+        } else {
+            concInput.disabled = true;
+            concInput.value = "";
+        }
+    }
+
     window.onload = function() {
         const savedName = localStorage.getItem("labUserName");
         if (savedName) document.getElementById("userName").value = savedName;
@@ -336,6 +371,16 @@
                             if(parsed.inputs.offsetDown !== undefined) document.getElementById("offsetDown").value = parsed.inputs.offsetDown;
                             if(parsed.inputs.offsetLeft !== undefined) document.getElementById("offsetLeft").value = parsed.inputs.offsetLeft;
                             if(parsed.inputs.offsetRight !== undefined) document.getElementById("offsetRight").value = parsed.inputs.offsetRight;
+                            
+                            // 🌟 恢復防呆鎖定狀態
+                            if(parsed.inputs.enableExpDate !== undefined) {
+                                document.getElementById("enableExpDate").checked = parsed.inputs.enableExpDate;
+                                toggleExpDate();
+                            }
+                            if(parsed.inputs.enableConc !== undefined) {
+                                document.getElementById("enableConc").checked = parsed.inputs.enableConc;
+                                toggleConc();
+                            }
                         }
                         renderPreview();
                     } else {
@@ -654,7 +699,7 @@
         let combinedDatesLarge = "", combinedDatesSmall = "";
         if (prepDate || expDate) {
             combinedDatesLarge = [prepDate ? `配:${prepDate}` : '', expDate ? `效:${expDate}` : ''].filter(Boolean).join(" | ");
-            combinedDatesSmall = [prepDate ? `配:${prepDate}` : '', expDate ? `效:${expDate}` : ''].filter(Boolean).join(" ");
+            combinedDatesSmall = [prepDate ? `${prepDate}` : '', expDate ? `Exp:${expDate}` : ''].filter(Boolean).join(" ");
         }
 
         let flatLabels = [];
@@ -798,7 +843,6 @@
 
             let lines = [];
             if (!isCompact) {
-                // 🌟 大標籤也加上右上角防撞
                 if (finalCodeDisplay) lines.push(`<div style="font-size: 1.1em; max-width: 75%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${finalCodeDisplay}</strong></div>`);
                 if (itemStr) lines.push(`<div style="font-weight:bold; font-size: 1.1em; margin-top: 3px;">${itemStr}</div>`);
                 if (sampleLine) lines.push(`<div style="font-weight:bold; font-size: 1.1em; margin-bottom: 3px;">${sampleLine}</div>`);
@@ -822,8 +866,8 @@
                 if (combinedDatesSmall) bottomInfos.push(combinedDatesSmall);
 
                 if (bottomInfos.length > 0) {
-                    // 🌟 底部防撞力場 (max-width: 65%)
-                    lines.push(`<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.9em; margin-top:2px; max-width: 65%;">${bottomInfos.join(" | ")}</div>`);
+                    let bottomStr = bottomInfos.join(" "); 
+                    lines.push(`<div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:0.8em; letter-spacing:-0.2px; margin-top:2px; max-width: 68%;">${bottomStr}</div>`);
                 }
             }
             contentDiv.innerHTML = lines.join("");
@@ -871,7 +915,9 @@
                 offsetUp: document.getElementById("offsetUp").value,
                 offsetDown: document.getElementById("offsetDown").value,
                 offsetLeft: document.getElementById("offsetLeft").value,
-                offsetRight: document.getElementById("offsetRight").value
+                offsetRight: document.getElementById("offsetRight").value,
+                enableExpDate: document.getElementById("enableExpDate").checked,
+                enableConc: document.getElementById("enableConc").checked
             }
         };
         localStorage.setItem("labMasterBackup", JSON.stringify(backupData));
@@ -1064,7 +1110,9 @@
                 offsetUp: document.getElementById("offsetUp").value,
                 offsetDown: document.getElementById("offsetDown").value,
                 offsetLeft: document.getElementById("offsetLeft").value,
-                offsetRight: document.getElementById("offsetRight").value
+                offsetRight: document.getElementById("offsetRight").value,
+                enableExpDate: document.getElementById("enableExpDate").checked,
+                enableConc: document.getElementById("enableConc").checked
             },
             labels: globalLabels
         };
@@ -1110,6 +1158,15 @@
                             let oy = parseFloat(imported.metadata.offsetY);
                             if(oy > 0) document.getElementById("offsetDown").value = oy;
                             else if(oy < 0) document.getElementById("offsetUp").value = Math.abs(oy);
+                        }
+
+                        if(imported.metadata.enableExpDate !== undefined) {
+                            document.getElementById("enableExpDate").checked = imported.metadata.enableExpDate;
+                            toggleExpDate();
+                        }
+                        if(imported.metadata.enableConc !== undefined) {
+                            document.getElementById("enableConc").checked = imported.metadata.enableConc;
+                            toggleConc();
                         }
                     }
 
